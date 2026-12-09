@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102018">
+<title>GERSON MIRROR — Recetor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1511;color:#edf5ef;font:15px Arial,sans-serif}
+header{padding:18px;background:#17271d;border-bottom:1px solid #34513b}h1{margin:0;color:#8ee6a5;font-size:22px}header p{margin:6px 0 0;color:#bdcabe}
+main{max-width:900px;margin:20px auto;padding:0 14px}
+.card{background:#172019;border:1px solid #304536;border-radius:12px;padding:15px;margin-bottom:14px}
+label{display:block;font-weight:bold;margin:8px 0}
+textarea{width:100%;min-height:115px;background:#0b100d;color:#d9f5df;border:1px solid #47634d;border-radius:8px;padding:10px;font:12px monospace}
+button{border:0;border-radius:8px;background:#287a43;color:white;padding:12px 15px;font-weight:bold;margin:8px 6px 0 0}
+button.secondary{background:#34483a}button:disabled{opacity:.45}
+video{width:100%;background:#000;min-height:180px;max-height:70vh;border-radius:10px}
+#status{padding:10px;border-radius:8px;background:#0b100d;color:#b9d9c0;line-height:1.5}
+.small{font-size:12px;color:#aebdb1;line-height:1.5}
+</style></head>
+<body>
+<header><h1>GERSON MIRROR</h1><p>Recetor de imagem e áudio • Chromebook</p></header>
+<main>
+<div class="card">
+<strong>Estado da ligação</strong><p id="status">Aguardando ligação do transmissor Android.</p>
+<video id="screen" autoplay playsinline controls></video>
+</div>
+<div class="card">
+<strong>Ligação WebRTC — troca manual</strong>
+<p class="small">Esta página recebe um fluxo WebRTC. Cole abaixo a oferta SDP criada pela aplicação transmissora no Samsung e gere a resposta. Depois devolva a resposta à aplicação transmissora. A ligação de dados deve estar na mesma rede local; esta página não cria sozinha a aplicação transmissora nem a ligação USB.</p>
+<label for="offer">1. Oferta SDP do Samsung</label>
+<textarea id="offer" placeholder="Cole aqui a oferta SDP..."></textarea>
+<button id="answer">Gerar resposta</button>
+<label for="reply">2. Resposta SDP para devolver ao Samsung</label>
+<textarea id="reply" readonly placeholder="A resposta aparecerá aqui..."></textarea>
+<button id="copy" class="secondary" disabled>Copiar resposta</button>
+<button id="reset" class="secondary">Reiniciar</button>
+</div>
+<p class="small">Compatibilidade: requer navegador com suporte WebRTC. O áudio será reproduzido se o transmissor enviar uma faixa de áudio e o Chromebook permitir reprodução. A qualidade e latência dependem do transmissor, rede e hardware.</p>
+</main>
+<script>
+(function(){
+var pc=null, status=document.getElementById('status'), screen=document.getElementById('screen');
+function say(t){status.textContent=t;}
+function parseSdp(raw){try{return JSON.parse(raw);}catch(e){return {type:'offer',sdp:raw};}}
+document.getElementById('answer').onclick=async function(){
+var raw=document.getElementById('offer').value.trim();
+if(!raw){say('Cole primeiro a oferta SDP do Samsung.');return;}
+try{
+if(pc)pc.close();
+pc=new RTCPeerConnection({iceServers:[]});
+pc.ontrack=function(ev){if(ev.streams&&ev.streams[0]){screen.srcObject=ev.streams[0];screen.play().catch(function(){});say('Fluxo recebido. Imagem e áudio disponíveis quando enviados pelo Samsung.');}};
+pc.onconnectionstatechange=function(){say('Ligação: '+pc.connectionState);};
+pc.oniceconnectionstatechange=function(){if(pc.iceConnectionState==='failed')say('Ligação falhou. Verifique se os aparelhos estão ligados à mesma rede local.');};
+await pc.setRemoteDescription(parseSdp(raw));
+var answer=await pc.createAnswer();
+await pc.setLocalDescription(answer);
+await new Promise(function(resolve){if(pc.iceGatheringState==='complete')return resolve();var timer=setTimeout(resolve,7000);pc.onicegatheringstatechange=function(){if(pc.iceGatheringState==='complete'){clearTimeout(timer);resolve();}};});
+document.getElementById('reply').value=JSON.stringify(pc.localDescription);
+document.getElementById('copy').disabled=false;
+say('Resposta criada. Copie-a e devolva à aplicação transmissora no Samsung.');
+}catch(e){say('Não foi possível criar resposta: '+e.message);}
+};
+document.getElementById('copy').onclick=function(){var t=document.getElementById('reply');t.select();try{document.execCommand('copy');say('Resposta copiada.');}catch(e){say('Selecione e copie manualmente a resposta.');}};
+document.getElementById('reset').onclick=function(){if(pc)pc.close();pc=null;screen.srcObject=null;document.getElementById('offer').value='';document.getElementById('reply').value='';document.getElementById('copy').disabled=true;say('Aguardando ligação do transmissor Android.');};
+})();
+</script></body></html>
