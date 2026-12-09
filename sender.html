@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102018">
+<title>GERSON MIRROR — Transmissor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1511;color:#edf5ef;font:15px Arial,sans-serif}
+header{padding:18px;background:#17271d;border-bottom:1px solid #34513b}h1{margin:0;color:#8ee6a5;font-size:22px}header p{margin:6px 0 0;color:#bdcabe}
+main{max-width:900px;margin:20px auto;padding:0 14px}.card{background:#172019;border:1px solid #304536;border-radius:12px;padding:15px;margin-bottom:14px}
+button{border:0;border-radius:8px;background:#287a43;color:white;padding:12px 15px;font-weight:bold;margin:8px 6px 0 0}button.secondary{background:#34483a}button:disabled{opacity:.45}
+textarea{width:100%;min-height:125px;background:#0b100d;color:#d9f5df;border:1px solid #47634d;border-radius:8px;padding:10px;font:12px monospace}
+label{display:block;font-weight:bold;margin:12px 0 7px}video{width:100%;background:#000;max-height:42vh;border-radius:10px}
+#status{padding:10px;border-radius:8px;background:#0b100d;color:#b9d9c0;line-height:1.5}.small{font-size:12px;color:#aebdb1;line-height:1.55}
+.notice{border-left:4px solid #e2b85b;padding:10px;background:#282315;border-radius:5px;line-height:1.5}
+</style></head>
+<body>
+<header><h1>GERSON MIRROR</h1><p>Transmissor • Samsung Android</p></header>
+<main>
+<div class="card"><strong>Estado</strong><p id="status">Pronto para verificar se este navegador permite partilhar o ecrã.</p>
+<button id="start">1. Iniciar transmissão</button><button id="stop" class="secondary" disabled>Parar</button>
+<video id="preview" autoplay muted playsinline></video>
+<p class="small" id="trackinfo">A pré-visualização aparecerá quando a captura começar.</p></div>
+<div class="card">
+<strong>Ligação com o Chromebook</strong>
+<p class="small">Depois de iniciar, copie a oferta abaixo para a página Recetor no Chromebook. Gere a resposta lá, copie-a e cole-a no campo seguinte.</p>
+<label for="offer">2. Oferta SDP — copiar para o Chromebook</label>
+<textarea id="offer" readonly placeholder="A oferta será criada após iniciar a transmissão."></textarea>
+<button id="copyoffer" class="secondary" disabled>Copiar oferta</button>
+<label for="answer">3. Colar aqui a resposta SDP do Chromebook</label>
+<textarea id="answer" placeholder="Cole aqui a resposta gerada no Chromebook..."></textarea>
+<button id="connect" disabled>Concluir ligação</button>
+</div>
+<div class="card notice"><strong>Limitação importante do Android:</strong> o navegador pode não permitir capturar o ecrã inteiro. Mesmo quando permite vídeo, pode não disponibilizar o áudio interno do telefone. Se aparecer “getDisplayMedia não suportado” ou o Android não oferecer partilha de ecrã, esta página não consegue contornar essa restrição; não é defeito do Chromebook.</div>
+<p class="small">Para uso sem internet: abra esta página e a página Recetor enquanto ainda tem internet, em ambos os aparelhos. Depois desligue a internet. A ligação entre os aparelhos precisa de uma rede local; para testar por USB, ative “Ancoragem USB” no Samsung e ligue-o ao Chromebook. Alguns Chromebooks não aceitam rede por USB. Sem rede local entre os aparelhos, o WebRTC não consegue ligar.</p>
+</main>
+<script>
+(function(){
+var pc=null, stream=null, status=document.getElementById('status'), preview=document.getElementById('preview');
+var offer=document.getElementById('offer'), answer=document.getElementById('answer');
+function say(t){status.textContent=t;}
+function waitIce(peer){return new Promise(function(resolve){if(peer.iceGatheringState==='complete')return resolve();var done=false;var timer=setTimeout(finish,10000);function finish(){if(done)return;done=true;clearTimeout(timer);resolve();}peer.addEventListener('icegatheringstatechange',function(){if(peer.iceGatheringState==='complete')finish();});});}
+document.getElementById('start').onclick=async function(){
+try{
+if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){say('Este navegador não disponibiliza captura de ecrã (getDisplayMedia). Não é possível transmitir por esta página neste aparelho.');return;}
+say('A pedir permissão de captura ao Android…');
+stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:24,max:30}},audio:true});
+preview.srcObject=stream;
+var audioCount=stream.getAudioTracks().length;
+document.getElementById('trackinfo').textContent='Vídeo: '+stream.getVideoTracks().length+' faixa(s). Áudio capturado: '+audioCount+'. '+(audioCount?'O navegador forneceu uma faixa de áudio.':'Aviso: não foi capturado áudio interno. Pode haver apenas imagem.');
+pc=new RTCPeerConnection({iceServers:[]});
+stream.getTracks().forEach(function(track){pc.addTrack(track,stream);});
+pc.onconnectionstatechange=function(){say('Estado da ligação: '+pc.connectionState);};
+stream.getVideoTracks()[0].addEventListener('ended',function(){say('A partilha do ecrã foi terminada no Android.');});
+var desc=await pc.createOffer();
+await pc.setLocalDescription(desc);
+say('A preparar oferta de ligação… aguarde.');
+await waitIce(pc);
+offer.value=JSON.stringify(pc.localDescription);
+document.getElementById('copyoffer').disabled=false;
+document.getElementById('connect').disabled=false;
+say('Oferta pronta. Copie-a para o Recetor no Chromebook.');
+}catch(e){say('Não foi possível iniciar a captura: '+e.message+'. Se o Android não mostrar a opção de partilhar ecrã, o navegador não suporta esta função neste aparelho.');}
+};
+document.getElementById('copyoffer').onclick=function(){offer.select();try{document.execCommand('copy');say('Oferta copiada. Cole-a no Recetor do Chromebook.');}catch(e){say('Selecione e copie a oferta manualmente.');}};
+document.getElementById('connect').onclick=async function(){
+try{if(!pc){say('Inicie primeiro a transmissão.');return;}var raw=answer.value.trim();if(!raw){say('Cole a resposta criada no Chromebook.');return;}var obj;try{obj=JSON.parse(raw);}catch(e){obj={type:'answer',sdp:raw};}await pc.setRemoteDescription(obj);say('Resposta aplicada. A estabelecer ligação com o Chromebook…');}catch(e){say('Resposta inválida ou falha na ligação: '+e.message);}
+};
+document.getElementById('stop').onclick=function(){if(stream)stream.getTracks().forEach(function(t){t.stop();});if(pc)pc.close();pc=null;stream=null;preview.srcObject=null;offer.value='';answer.value='';document.getElementById('copyoffer').disabled=true;document.getElementById('connect').disabled=true;say('Transmissão parada.');};
+})();
+</script></body></html>
