@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GERSON PLAYER</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#18231c">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101512;color:#eef5ef;font-family:Arial,sans-serif}
 header{padding:17px 20px;background:#18231c;border-bottom:1px solid #2c3c30}h1{margin:0;font-size:22px;color:#8ee6a5;letter-spacing:1px}header p{margin:5px 0 0;color:#aab9ad;font-size:13px}
@@ -31,4 +33,5 @@ video.addEventListener('pause',function(){document.getElementById('play').textCo
 document.getElementById('fullscreen').onclick=function(){if(video.requestFullscreen)video.requestFullscreen();else if(video.webkitRequestFullscreen)video.webkitRequestFullscreen();};
 var d=document.getElementById('drop');d.addEventListener('dragover',function(e){e.preventDefault();});d.addEventListener('drop',function(e){e.preventDefault();if(e.dataTransfer.files.length){input.files=e.dataTransfer.files;input.dispatchEvent(new Event('change'));}});
 })();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(e){console.log('Offline indisponível',e);});});}
 </script></body></html>
