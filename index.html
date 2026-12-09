@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GERSON PLAYER</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101512;color:#eef5ef;font-family:Arial,sans-serif}
+header{padding:17px 20px;background:#18231c;border-bottom:1px solid #2c3c30}h1{margin:0;font-size:22px;color:#8ee6a5;letter-spacing:1px}header p{margin:5px 0 0;color:#aab9ad;font-size:13px}
+main{max-width:900px;margin:22px auto;padding:0 14px}#drop{border:2px dashed #55745d;border-radius:12px;padding:22px;text-align:center;background:#172019;margin-bottom:14px}
+button,.pick{border:0;border-radius:8px;background:#287a43;color:white;padding:11px 16px;font-size:14px;font-weight:bold;cursor:pointer;display:inline-block}
+input{display:none}#filename{color:#b9c9bd;font-size:13px;margin-top:10px;overflow-wrap:anywhere}
+video{display:block;width:100%;max-height:65vh;background:#000;border-radius:10px}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.controls button{background:#26382b}
+.note{font-size:12px;color:#9eada1;line-height:1.5;margin-top:18px}
+</style></head><body>
+<header><h1>GERSON PLAYER</h1><p>Leitor de vídeo simples • Funciona offline depois de abrir</p></header>
+<main><section id="drop"><label class="pick" for="file">ABRIR VÍDEO</label>
+<input id="file" type="file" accept="video/*,.mp4,.webm,.ogv,.ogg,.m4v,.mov,.avi,.mkv">
+<div id="filename">Escolhe um vídeo guardado no dispositivo.</div></section>
+<video id="player" controls playsinline preload="metadata"></video>
+<div class="controls"><button id="back">⏪ 10 segundos</button><button id="play">▶ Reproduzir</button><button id="forward">10 segundos ⏩</button><button id="fullscreen">⛶ Ecrã inteiro</button></div>
+<p class="note">A reprodução depende dos formatos e codecs suportados pelo navegador/ChromeOS. MP4 com vídeo H.264 e áudio AAC costuma ser a opção mais compatível. Alguns MKV, AVI, HEVC e outros ficheiros podem não funcionar neste Chromebook.</p></main>
+<script>
+(function(){var input=document.getElementById('file'),video=document.getElementById('player'),name=document.getElementById('filename'),url=null;
+input.addEventListener('change',function(){if(!input.files||!input.files.length)return;var f=input.files[0];if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);video.src=url;name.textContent=f.name;video.load();var p=video.play();if(p&&p.catch)p.catch(function(){});});
+document.getElementById('back').onclick=function(){video.currentTime=Math.max(0,video.currentTime-10);};
+document.getElementById('forward').onclick=function(){if(isFinite(video.duration))video.currentTime=Math.min(video.duration,video.currentTime+10);};
+document.getElementById('play').onclick=function(){if(video.paused){var p=video.play();if(p&&p.catch)p.catch(function(){});}else video.pause();};
+video.addEventListener('play',function(){document.getElementById('play').textContent='⏸ Pausar';});
+video.addEventListener('pause',function(){document.getElementById('play').textContent='▶ Reproduzir';});
+document.getElementById('fullscreen').onclick=function(){if(video.requestFullscreen)video.requestFullscreen();else if(video.webkitRequestFullscreen)video.webkitRequestFullscreen();};
+var d=document.getElementById('drop');d.addEventListener('dragover',function(e){e.preventDefault();});d.addEventListener('drop',function(e){e.preventDefault();if(e.dataTransfer.files.length){input.files=e.dataTransfer.files;input.dispatchEvent(new Event('change'));}});
+})();
+</script></body></html>
