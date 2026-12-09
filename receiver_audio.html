@@ -1,38 +1,45 @@
 <!doctype html>
-<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GERSON MIRROR AUDIO</title>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GERSON MIRROR</title>
 <style>
-body{margin:0;background:#0d1511;color:#edf5ef;font:15px Arial;padding:18px}h2{color:#8ee6a5}textarea{width:100%;min-height:120px;background:#080e0a;color:#dff;border:1px solid #456;padding:8px;box-sizing:border-box}button{padding:12px;background:#287a43;color:white;border:0;border-radius:8px;margin:8px 4px 8px 0}video{width:100%;background:#000;max-height:65vh}p{line-height:1.5;color:#bdcabe}
-</style></head><body>
-<h2>GERSON MIRROR — RECETOR COM ÁUDIO</h2><p id="state">Aguardando oferta do Samsung.</p>
-<video id="v" autoplay playsinline controls></video>
-<button id="unlock">Ativar áudio</button>
-<p>1. Cole a oferta SDP do Samsung:</p><textarea id="offer"></textarea><button id="make">Gerar resposta</button>
-<p>2. Copie a resposta para a aplicação Android:</p><textarea id="answer" readonly></textarea><button id="copy">Copiar resposta</button>
+body{margin:0;background:#0d1511;color:#edf5ef;font:16px Arial;padding:18px}h2{color:#8ee6a5}textarea{width:100%;min-height:130px;background:#080e0a;color:#dff;border:1px solid #456;padding:9px;box-sizing:border-box}button{padding:13px;background:#287a43;color:white;border:0;border-radius:8px;margin:8px 4px 8px 0;font-weight:bold}video{width:100%;background:#000;max-height:65vh}p{line-height:1.5;color:#bdcabe}#qrcode{background:white;padding:12px;display:inline-block;max-width:100%;margin:10px 0;min-height:10px}#qrcode img,#qrcode canvas{max-width:100%;height:auto}#state{padding:10px;background:#18271d;border-radius:8px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head><body>
+<h2>GERSON MIRROR — RECETOR</h2><p id="state">Aguardando oferta do Samsung.</p>
+<video id="v" autoplay playsinline controls></video><button id="unlock">ATIVAR ÁUDIO NO CHROMEBOOK</button>
+<p><b>1.</b> Na aplicação Android, crie e copie a oferta. Cole o JSON completo aqui:</p>
+<textarea id="offer" placeholder='{"type":"offer","sdp":"..."}'></textarea>
+<button id="make">GERAR RESPOSTA + QR CODE</button>
+<p><b>2.</b> Quando o QR aparecer, abra a câmara da aplicação no Samsung e leia-o.</p>
+<div id="qrcode"></div>
+<p>Resposta em texto (alternativa ao QR):</p><textarea id="answer" readonly></textarea><button id="copy">COPIAR RESPOSTA</button>
 <script>
 let pc=null,ctx=null,nextTime=0;
-const state=document.getElementById('state'), video=document.getElementById('v');
-function say(s){state.textContent=s}
-function playPcm(bytes){
- if(!ctx)return;
- const samples=new Int16Array(bytes.buffer,bytes.byteOffset,Math.floor(bytes.byteLength/2));
- const buf=ctx.createBuffer(1,samples.length,48000), ch=buf.getChannelData(0);
- for(let i=0;i<samples.length;i++) ch[i]=samples[i]/32768;
- const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
- const now=ctx.currentTime; if(nextTime<now+0.02)nextTime=now+0.04;
- src.start(nextTime);nextTime+=buf.duration;
-}
-document.getElementById('unlock').onclick=async()=>{ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});await ctx.resume();say('Áudio ativado.');};
-document.getElementById('make').onclick=async()=>{
+const state=document.getElementById('state'),video=document.getElementById('v');
+function say(s){state.textContent=s;}
+function playPcm(bytes){if(!ctx)return;const samples=new Int16Array(bytes.buffer,bytes.byteOffset,Math.floor(bytes.byteLength/2));const buf=ctx.createBuffer(1,samples.length,48000),ch=buf.getChannelData(0);for(let i=0;i<samples.length;i++)ch[i]=samples[i]/32768;const src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);const now=ctx.currentTime;if(nextTime<now+0.02)nextTime=now+0.04;src.start(nextTime);nextTime+=buf.duration;}
+document.getElementById('unlock').onclick=async()=>{try{ctx=new(window.AudioContext||window.webkitAudioContext)({sampleRate:48000});await ctx.resume();say('Áudio ativado no Chromebook.');}catch(e){say('Não foi possível ativar o áudio: '+e.message);}};
+document.getElementById('make').addEventListener('click',async()=>{
+ const btn=document.getElementById('make');btn.disabled=true;say('A gerar resposta WebRTC…');
  try{
- const raw=document.getElementById('offer').value.trim();let o;try{o=JSON.parse(raw)}catch(e){o={type:'offer',sdp:raw}}
- pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
- pc.ontrack=e=>{video.srcObject=e.streams[0];video.play().catch(()=>{})};
- pc.ondatachannel=e=>{if(e.channel.label==='gerson-audio-pcm'){e.channel.binaryType='arraybuffer';e.channel.onmessage=m=>{if(m.data instanceof ArrayBuffer)playPcm(new Uint8Array(m.data));};say('Canal de áudio ligado. Toque em Ativar áudio se necessário.');}};
- pc.onconnectionstatechange=()=>say('Ligação: '+pc.connectionState);
- if(!o || !o.sdp || o.type!=='offer') throw new Error('Codigo de oferta invalido. Copie o JSON completo da aplicacao.');\n pc.oniceconnectionstatechange=()=>say('Ligacao ICE: '+pc.iceConnectionState);\n await pc.setRemoteDescription(o);const a=await pc.createAnswer();await pc.setLocalDescription(a);
- await new Promise(resolve=>{if(pc.iceGatheringState==='complete')return resolve();let t=setTimeout(resolve,8000);pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);resolve();}}});
- document.getElementById('answer').value=JSON.stringify(pc.localDescription);say('Resposta pronta. Copie todo o JSON e cole na aplicacao Android.');
- }catch(e){say('ERRO AO GERAR RESPOSTA: '+(e.message||e));}
-};
-document.getElementById('copy').onclick=()=>{const t=document.getElementById('answer');t.select();document.execCommand('copy');say('Resposta copiada.')};
+  const raw=document.getElementById('offer').value.trim();
+  if(!raw)throw new Error('Cole primeiro a oferta criada na aplicação.');
+  let o;try{o=JSON.parse(raw);}catch(e){throw new Error('O código não é JSON válido. Copie a oferta completa na aplicação.');}
+  if(!o||o.type!=='offer'||!o.sdp)throw new Error('Oferta inválida: faltam type=offer ou sdp.');
+  if(pc){pc.close();pc=null;}document.getElementById('qrcode').innerHTML='';document.getElementById('answer').value='';
+  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  pc.ontrack=e=>{video.srcObject=e.streams[0];video.play().catch(()=>{});};
+  pc.ondatachannel=e=>{if(e.channel.label==='gerson-audio-pcm'){e.channel.binaryType='arraybuffer';e.channel.onmessage=m=>{if(m.data instanceof ArrayBuffer)playPcm(new Uint8Array(m.data));};say('Canal de áudio recebido.');}};
+  pc.onconnectionstatechange=()=>say('Estado da ligação: '+pc.connectionState);
+  await pc.setRemoteDescription(o);
+  const a=await pc.createAnswer();await pc.setLocalDescription(a);
+  await new Promise((resolve,reject)=>{if(pc.iceGatheringState==='complete')return resolve();const timer=setTimeout(()=>resolve(),18000);pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(timer);resolve();}};});
+  const response=JSON.stringify(pc.localDescription);
+  document.getElementById('answer').value=response;
+  if(typeof QRCode==='undefined')throw new Error('A biblioteca QR não carregou. Confirme a internet no Chromebook e atualize a página.');
+  new QRCode(document.getElementById('qrcode'),{text:response,width:300,height:300,correctLevel:QRCode.CorrectLevel.L});
+  say('Resposta gerada. Leia o QR com o botão de câmara na aplicação. Se o QR não for lido, copie o texto abaixo.');
+ }catch(e){say('ERRO: '+(e&&e.message?e.message:String(e)));}finally{btn.disabled=false;}
+});
+document.getElementById('copy').onclick=async()=>{const t=document.getElementById('answer');if(!t.value){say('Gere primeiro a resposta.');return;}try{await navigator.clipboard.writeText(t.value);say('Resposta copiada.');}catch(e){t.focus();t.select();document.execCommand('copy');say('Resposta selecionada para copiar.');}};
 </script></body></html>
