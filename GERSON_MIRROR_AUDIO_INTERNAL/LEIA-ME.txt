@@ -1,0 +1,23 @@
+GERSON MIRROR — captura de áudio interno (protótipo)
+
+O que esta versão tenta fazer:
+- Capturar o ecrã com MediaProjection em 720p/30.
+- Capturar áudio reproduzido por aplicações compatíveis através de AudioPlaybackCapture (Android 10+).
+- Enviar áudio PCM pelo canal de dados WebRTC.
+- A página receiver_audio.html reproduz o áudio recebido no Chromebook.
+
+IMPORTANTE — limitações reais:
+1. Android não permite capturar o áudio de todas as aplicações. A aplicação de origem tem de permitir captura (allowAudioPlaybackCapture); chamadas, conteúdo protegido/DRM e algumas apps podem bloquear.
+2. AudioPlaybackCapture DUPLICA o áudio reproduzido. Android não fornece a uma app normal uma forma universal de desligar apenas os altifalantes do telefone enquanto mantém a captura. Portanto esta versão NÃO garante som apenas no Chromebook. Pode ser necessário baixar o volume do S22 manualmente, mas isso pode afetar o áudio capturado dependendo do aparelho/versão.
+3. A página receiver_audio.html é a recetora correspondente a esta versão. A página antiga receiver.html não descodifica o canal de áudio PCM; para ouvir áudio, publique/abra receiver_audio.html.
+4. A troca manual SDP e ICE sem servidor só funciona quando existe ligação IP local direta entre os dispositivos. USB tethering pode não ser suportado pelo ChromeOS 72.
+5. A primeira compilação requer internet para descarregar Gradle e a dependência WebRTC. A transmissão pode ser local/offline depois de compilado, se a ligação local funcionar.
+6. Código-fonte para CodeAssist; não é APK compilada nem testada em hardware real.
+
+Build:
+- Abrir a pasta GERSON_MIRROR_AUDIO_INTERNAL no CodeAssist.
+- Sincronizar Gradle e compilar.
+- No S22, tocar em Partilhar ecrã + autorizar.
+- Criar oferta, copiar para receiver_audio.html no Chromebook.
+- Gerar resposta e colar na app Android.
+- No Chromebook, tocar Ativar áudio.
