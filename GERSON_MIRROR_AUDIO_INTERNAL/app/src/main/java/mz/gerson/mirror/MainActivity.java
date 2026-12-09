@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
     private EglBase egl;
     private EditText answerBox;
     private TextView status;
-    private String offerJson = "";
+    private String offerJson = "";\n    private volatile boolean offerPublished = false;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -143,13 +143,13 @@ public class MainActivity extends Activity {
 
     private void createOffer() {
         if (videoTrack == null) { say("Primeiro autorize a partilha do ecrã."); return; }
-        PeerConnection.RTCConfiguration cfg = new PeerConnection.RTCConfiguration(new ArrayList<>());
+        PeerConnection.IceServer stun = PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer();\n        PeerConnection.RTCConfiguration cfg = new PeerConnection.RTCConfiguration(Collections.singletonList(stun));
         cfg.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
         peer = factory.createPeerConnection(cfg, new PeerConnection.Observer() {
             public void onSignalingChange(PeerConnection.SignalingState s) {}
             public void onIceConnectionChange(PeerConnection.IceConnectionState s) { say("Ligação: " + s); }
             public void onIceConnectionReceivingChange(boolean b) {}
-            public void onIceGatheringChange(PeerConnection.IceGatheringState s) {}
+            public void onIceGatheringChange(PeerConnection.IceGatheringState s) { if (s == PeerConnection.IceGatheringState.COMPLETE) publishOffer(); }
             public void onIceCandidate(IceCandidate c) {}
             public void onIceCandidatesRemoved(IceCandidate[] c) {}
             public void onAddStream(MediaStream s) {}
@@ -167,11 +167,7 @@ public class MainActivity extends Activity {
             public void onCreateSuccess(SessionDescription d) {
                 peer.setLocalDescription(new SdpObserver() {
                     public void onSetSuccess() {
-                        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                            SessionDescription local = peer.getLocalDescription();
-                            offerJson = "{\"type\":\"offer\",\"sdp\":" + org.json.JSONObject.quote(local.description) + "}";
-                            say("Oferta pronta. Copie para o recetor GERSON MIRROR AUDIO.");
-                        }, 2500);
+                        offerPublished = false;\n                        if (peer.iceGatheringState() == PeerConnection.IceGatheringState.COMPLETE) publishOffer();\n                        new Handler(Looper.getMainLooper()).postDelayed(() -> { if (!offerPublished) say("A recolher dados de ligacao. Aguarde."); }, 12000);\n                    }, 2500);
                     }
                     public void onSetFailure(String e) { say("Erro SDP: " + e); }
                     public void onCreateSuccess(SessionDescription d) {}
@@ -184,7 +180,7 @@ public class MainActivity extends Activity {
         }, new MediaConstraints());
     }
 
-    private void applyAnswer() {
+    private synchronized void publishOffer() {\n        if (offerPublished || peer == null) return;\n        SessionDescription local = peer.getLocalDescription();\n        if (local == null || local.description == null || local.description.isEmpty()) return;\n        offerJson = "{\\\"type\\\":\\\"offer\\\",\\\"sdp\\\":" + org.json.JSONObject.quote(local.description) + "}";\n        offerPublished = true;\n        say("Codigo completo pronto. Toque em COPIAR CODIGO DE LIGACAO.");\n    }\n\n    private void applyAnswer() {
         if(peer == null) return;
         try {
             org.json.JSONObject j = new org.json.JSONObject(answerBox.getText().toString());
