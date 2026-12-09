@@ -1,0 +1,10 @@
+{
+  "name": "GERSON PLAYER",
+  "short_name": "Gerson Player",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101512",
+  "theme_color": "#18231c",
+  "description": "Leitor de vídeo simples para utilização offline."
+}
