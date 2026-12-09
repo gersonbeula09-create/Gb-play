@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
             SurfaceTextureHelper helper = SurfaceTextureHelper.create("ScreenCapture", egl.getEglBaseContext());
             VideoSource source = factory.createVideoSource(true);
             capturer.initialize(helper, getApplicationContext(), source.getCapturerObserver());
-            capturer.startCapture(1280,720,30);
+            capturer.startCapture(1920,1080,60);
             videoTrack = factory.createVideoTrack("screen0", source);
             startPlaybackAudioCapture(data);
             say("Captura iniciada. O Android pode bloquear áudio de algumas aplicações.");
