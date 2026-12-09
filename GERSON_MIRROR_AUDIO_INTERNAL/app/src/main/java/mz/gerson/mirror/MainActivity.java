@@ -38,16 +38,29 @@ public class MainActivity extends Activity {
     private void buildUi() {
         LinearLayout l = new LinearLayout(this); l.setOrientation(1); l.setPadding(22,22,22,22);
         TextView title = new TextView(this); title.setText("GERSON MIRROR — ÁUDIO INTERNO"); title.setTextSize(21);
-        status = new TextView(this); status.setText("Pronto. Android 10 ou superior necessário.");
-        Button start = new Button(this); start.setText("1. Partilhar ecrã + autorizar captura");
-        Button offer = new Button(this); offer.setText("2. Criar oferta");
-        Button copy = new Button(this); copy.setText("Copiar oferta SDP");
+        status = new TextView(this);
+        status.setText("PRONTO\\nToque em ESPELHAR ECRÃ e aceite a autorização do Android. Depois crie a ligação com o Chromebook.");
+        status.setTextSize(16);
+        Button start = new Button(this);
+        start.setText("ESPELHAR ECRÃ");
+        start.setTextSize(20);
+        start.setAllCaps(true);
+        start.setMinHeight((int)(64 * getResources().getDisplayMetrics().density));
+        Button offer = new Button(this); offer.setText("CONECTAR AO CHROMEBOOK — CRIAR CÓDIGO");
+        Button copy = new Button(this); copy.setText("COPIAR CÓDIGO DE LIGAÇÃO");
         answerBox = new EditText(this); answerBox.setHint("Cole aqui a resposta SDP do Chromebook"); answerBox.setMinLines(4);
-        Button apply = new Button(this); apply.setText("3. Aplicar resposta");
-        Button stop = new Button(this); stop.setText("Parar transmissão");
+        Button apply = new Button(this); apply.setText("APLICAR RESPOSTA DO CHROMEBOOK");
+        Button stop = new Button(this); stop.setText("PARAR ESPELHAMENTO");
         l.addView(title); l.addView(status); l.addView(start); l.addView(offer); l.addView(copy); l.addView(answerBox); l.addView(apply); l.addView(stop);
         setContentView(l);
-        start.setOnClickListener(v -> startActivityForResult(projectionManager.createScreenCaptureIntent(), CAPTURE_REQUEST));
+        start.setOnClickListener(v -> {
+            if (capturer != null) {
+                say("O espelhamento já está ativo. Para reiniciar, toque em PARAR ESPELHAMENTO.");
+                return;
+            }
+            say("A aguardar autorização para espelhar o ecrã…");
+            startActivityForResult(projectionManager.createScreenCaptureIntent(), CAPTURE_REQUEST);
+        });
         offer.setOnClickListener(v -> createOffer());
         copy.setOnClickListener(v -> {
             if (offerJson.isEmpty()) return;
